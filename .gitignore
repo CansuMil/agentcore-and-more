@@ -1,0 +1,11 @@
+*.js
+!jest.config.js
+*.d.ts
+infrastructure/node_modules
+
+# CDK asset staging directory
+.cdk.staging
+cdk.out
+mcp-server/node_modules
+mcp-server/dist
+mcp-server/.env
