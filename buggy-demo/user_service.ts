@@ -30,11 +30,13 @@ class UserService {
         this.activeTokens = new Map();
     }
 
-    // BUG: SQL Injection vulnerability
+    // BUG: SQL Injection vulnerability + No error handling
     findUser(username: string): any {
         const query = `SELECT * FROM users WHERE username = '${username}'`;
         // Direct string concatenation allows SQL injection
-        return this.executeQuery(query);
+        // BUG: No try-catch for database errors
+        const result = this.executeQuery(query);
+        return result.data;  // BUG: No check if result exists
     }
 
     // BUG: Weak password validation
@@ -53,8 +55,10 @@ class UserService {
         return null;
     }
 
-    // BUG: No rate limiting on login attempts
+    // BUG: No rate limiting on login attempts + No error handling
     async login(username: string, password: string): Promise<LoginResult> {
+        // BUG: No try-catch for async operations
+        // BUG: No input validation
         const user = this.findUser(username);
 
         // BUG: Timing attack vulnerability
@@ -62,6 +66,8 @@ class UserService {
             const token = this.generateToken(user);
             // BUG: Tokens never expire
             this.activeTokens.set(token, user);
+            // BUG: No error handling if database write fails
+            await this.saveSession(token, user);
             return { success: true, token: token };
         }
 
@@ -74,16 +80,50 @@ class UserService {
         return Math.random().toString(36).substring(2);
     }
 
-    // BUG: No null check
+    // BUG: No null check + No error handling
     validateToken(token: string): string {
-        return this.activeTokens.get(token).username;  // Will crash if token doesn't exist
+        // BUG: No try-catch for potential errors
+        const session = this.activeTokens.get(token);
+        return session.username;  // Will crash if token doesn't exist
     }
 
-    // BUG: Missing input validation
+    // BUG: Missing error handling for async operation
+    async saveSession(token: string, user: User): Promise<void> {
+        // BUG: No try-catch block
+        const sessionData = JSON.stringify({ token, userId: user.id });
+        await this.writeToDatabase(sessionData);
+        // Missing error handling if write fails
+    }
+
+    // BUG: Unhandled promise rejection
+    async writeToDatabase(data: string): Promise<void> {
+        // Mock async operation that could fail
+        return new Promise((resolve, reject) => {
+            if (Math.random() > 0.5) {
+                reject(new Error('Database connection failed'));
+            }
+            resolve();
+        });
+    }
+
+    // BUG: Missing input validation + No error handling
     updateUserEmail(userId: number, newEmail: string): User {
+        // BUG: No try-catch block
+        // BUG: No email format validation
         const user = this.users.find(u => u.id == userId);  // BUG: Using == instead of ===
         user.email = newEmail;  // BUG: No check if user exists
+        // BUG: No error handling if update fails
+        this.executeQuery(`UPDATE users SET email='${newEmail}' WHERE id=${userId}`);
         return user;
+    }
+
+    // BUG: Synchronous operation with no error handling
+    deleteUser(userId: number): boolean {
+        // BUG: No try-catch
+        const index = this.users.findIndex(u => u.id === userId);
+        this.users.splice(index, 1);  // Will crash if index is -1
+        // BUG: No validation of operation success
+        return true;
     }
 
     // BUG: Infinite loop possibility
@@ -97,24 +137,48 @@ class UserService {
         }
     }
 
-    // BUG: Race condition
+    // BUG: Race condition + No error handling
     incrementLoginCount(userId: number): void {
+        // BUG: No try-catch
         const user = this.users.find(u => u.id === userId);
-        const currentCount = user.loginCount || 0;
+        const currentCount = user.loginCount || 0;  // Will crash if user is undefined
         // BUG: Another thread might modify this between read and write
         setTimeout(() => {
             user.loginCount = currentCount + 1;
         }, 100);
     }
 
+    // BUG: Async function without proper error handling
+    async getUserData(userId: number): Promise<User> {
+        // BUG: No try-catch for async operations
+        const response = await fetch(`${DB_CONNECTION}/users/${userId}`);
+        const data = await response.json();  // Will fail if response is not JSON
+        return data;  // BUG: No validation of returned data structure
+    }
+
+    // BUG: File operation without error handling
+    exportUsers(filename: string): void {
+        // BUG: No try-catch for file operations
+        const fs = require('fs');
+        const data = JSON.stringify(this.users);
+        fs.writeFileSync(filename, data);  // Can fail with permission errors
+        // No success/failure feedback
+    }
+
     executeQuery(query: string): any {
         // Mock implementation
         console.log('Executing:', query);
+        // BUG: Can throw errors but callers don't handle them
+        if (query.includes('DROP')) {
+            throw new Error('Dangerous operation');
+        }
         return {};
     }
 
     verifyPassword(userId: number, password: string): boolean {
-        return true;
+        // BUG: No error handling for database lookup
+        const user = this.users.find(u => u.id === userId);
+        return user.password === password;  // Will crash if user is undefined
     }
 }
 
