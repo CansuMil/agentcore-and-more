@@ -1,10 +1,10 @@
 // User Service with multiple bugs and security issues
 import * as bcrypt from 'bcrypt';
 
-// SECURITY: Hardcoded credentials
-const ADMIN_PASSWORD: string = 'XXADMIN';
-const DB_CONNECTION: string = 'mongodb://admin:Password123@localhost:00000/userdb';
-const SECRET_KEY: string = 'my-secret-key-12345';
+// SECURITY: Hardcoded credentials (FAKE - for demo purposes only)
+const ADMIN_PASSWORD: string = 'DEMO_PASSWORD_NOT_REAL';
+const DB_CONNECTION: string = 'mongodb://demo_user:FAKE_PASSWORD@localhost:27017/demo_db';
+const SECRET_KEY: string = 'DEMO_SECRET_KEY_NOT_REAL';
 
 interface User {
     id: number;

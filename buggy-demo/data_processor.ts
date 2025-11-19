@@ -3,10 +3,10 @@ import * as crypto from 'crypto';
 import { EventEmitter } from 'events';
 import { exec } from 'child_process';
 
-// SECURITY: Hardcoded encryption key
-const ENCRYPTION_KEY: string = '000XX';
-const API_ENDPOINT: string = 'https://api.internal.madeupendpoint.com';
-const API_TOKEN: string = 'Bearer XX';
+// SECURITY: Hardcoded encryption key (FAKE - for demo purposes only)
+const ENCRYPTION_KEY: string = 'DEMO_KEY_NOT_REAL_1234567890ABCDEF';
+const API_ENDPOINT: string = 'https://api.example-demo-fake.com';
+const API_TOKEN: string = 'Bearer FAKE_TOKEN_FOR_DEMO_ONLY';
 
 interface CacheItem {
     id: string;
